@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Тайный Санта</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE праздничный, тёплый. IDEA новогодняя ёлка команды и подарок под ней.
+   PICTURE ёлка с шариками-участниками, подарок, который надо открыть.
+   COLOUR хвойный зелёный, красный подарок, золото. TYPE Unbounded + Manrope. */
+:root{--bg:#0E3A2D;--bar:#0A2E23;--card:#145240;--line:#1F6B4F;--ink:#F6F1E7;--mut:#A9C4B5;--gold:#F3C451;--red:#D63A2E;--mint:#8FD3B5;--coral:#EF8A7F}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Manrope,system-ui,-apple-system,sans-serif}
+body{min-height:100vh;min-height:var(--tg-viewport-stable-height,100vh)}
+h1,h2,.big{font-family:Unbounded,Manrope,sans-serif;font-weight:800;margin:0;line-height:1.1;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:520px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border-radius:20px;padding:16px}
+.mut{color:var(--mut)}.sm{font-size:13px}.gold{color:var(--gold)}
+.row{display:flex;align-items:center;gap:12px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.btn{height:52px;border-radius:14px;padding:0 18px;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
+.btn.red{background:var(--red);color:#fff}.btn.gold{background:var(--gold);color:#0E3A2D}
+.btn.ghost{background:transparent;border:1.5px solid #2B6B55;color:var(--ink)}
+.btn[disabled]{opacity:.55}
+.link{background:none;color:var(--mint);font-weight:600;min-height:44px;padding:0 6px}
+.chip{display:inline-flex;align-items:center;padding:6px 12px;border-radius:999px;font-weight:700;font-size:14px;white-space:nowrap}
+.av{flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mut)}
+input.t{height:48px;border-radius:14px;border:1.5px solid #2B6B55;background:var(--bar);font-size:16px;font-weight:600;padding:0 14px;width:100%}
+.stat .big{font-size:22px;font-weight:600}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bar);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:6px 6px calc(10px + env(safe-area-inset-bottom));z-index:5}
+nav.tabs button{background:none;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;min-height:50px;justify-content:center;font-size:12px;font-weight:600}
+nav.tabs button[aria-current=page]{color:var(--gold);font-weight:700}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:488px;margin:0 auto;background:var(--ink);color:#0E3A2D;border-radius:14px;padding:12px 14px;font-weight:600;z-index:9;box-shadow:0 8px 30px #0006;transition:opacity .25s,transform .25s}
+.toast[hidden]{display:block;opacity:0;transform:translateY(10px);pointer-events:none}
+.demo{background:var(--gold);color:#0E3A2D;font-size:13px;font-weight:700;text-align:center;padding:6px 10px}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.05);opacity:1}100%{transform:scale(1)}}
+@keyframes fall{0%{transform:translateY(-30px) rotate(0);opacity:0}15%{opacity:1}100%{transform:translateY(260px) rotate(320deg);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.shk{animation:shake .35s ease-in-out}.pop{animation:pop .55s cubic-bezier(.2,.8,.2,1) both}
+.cf{position:absolute;top:0;width:8px;height:14px;border-radius:2px;animation:fall 2.6s ease-in infinite}
+.spin{width:36px;height:36px;border-radius:50%;border:4px solid #2B6B55;border-top-color:var(--gold);animation:spin .9s linear infinite}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="demo" class="demo" hidden>Демо-режим: данные ненастоящие. Настоящая версия открывается из бота в Telegram.</div>
+<main id="app" class="wrap" aria-live="polite">
+  <div class="stack" style="align-items:center;padding-top:30vh"><div class="spin" role="img" aria-label="Загрузка"></div><div class="mut">Загружаем Тайного Санту…</div></div>
+</main>
+<nav id="tabs" class="tabs" hidden></nav>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script>
+{
+const tg = window.Telegram && window.Telegram.WebApp;
+const qs = new URLSearchParams(location.search);
+const API = qs.get('api') || '';
+const INIT = tg && tg.initData ? tg.initData : '';
+const DEMO = !INIT || !API || qs.get('demo') === '1';
+
+if (tg) {
+  try { tg.ready(); tg.expand(); tg.setHeaderColor('#0A2E23'); tg.setBackgroundColor('#0E3A2D'); if (tg.setBottomBarColor) tg.setBottomBarColor('#0A2E23'); } catch (e) {}
+}
+const haptic = (k) => { try { if (!tg || !tg.HapticFeedback) return; k === 'ok' ? tg.HapticFeedback.notificationOccurred('success') : tg.HapticFeedback.impactOccurred(k || 'light'); } catch (e) {} };
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const initials = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?';
+const COLORS = [['#D63A2E', '#fff'], ['#F6F1E7', '#0E3A2D'], ['#8FD3B5', '#0E3A2D'], ['#E85A4D', '#fff'], ['#B9D7F0', '#0E3A2D']];
+const colorOf = (n) => { let h = 0; for (const c of String(n)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
+const plural = (n, a, b, c) => { const x = n % 10, y = n % 100; return x === 1 && y !== 11 ? a : x >= 2 && x <= 4 && (y < 10 || y >= 20) ? b : c; };
+const parseD = (s) => { const m = String(s || '').match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/); return m ? Date.UTC(+m[3], +m[2] - 1, +m[1]) : null; };
+const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const pretty = (s) => { const t = parseD(s); if (t === null) return ''; const d = new Date(t); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; };
+
+let S = null, tab = null, taps = 0, busy = false;
+
+/* ---------- сервер ---------- */
+async function call(action, extra) {
+  if (DEMO) return demoApi(action, extra || {});
+  const res = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ action, initData: INIT }, extra || {})) });
+  return res.json();
+}
+async function act(action, extra, okMsg) {
+  if (busy) return; busy = true; render();
+  try {
+    const r = await call(action, extra);
+    if (!r.ok) { toast(r.error || 'Не получилось'); haptic('heavy'); }
+    else { if (r.settings) S = r; if (r.notice || okMsg) toast(r.notice || okMsg); }
+    return r;
+  } catch (e) { toast('Нет связи с сервером. Попробуйте ещё раз.'); }
+  finally { busy = false; render(); }
+}
+let tt;
+function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => el.hidden = true, 3200); }
+
+/* ---------- дни ---------- */
+function daysTo(s) { const t = parseD(s), n = parseD(S.today); return t === null || n === null ? null : Math.round((t - n) / 864e5); }
+
+/* ---------- экраны ---------- */
+const giftSvg = (w, cls) => `<svg class="${cls || ''}" width="${w}" height="${Math.round(w * .95)}" viewBox="0 0 200 190" aria-hidden="true">
+  <ellipse cx="100" cy="180" rx="78" ry="8" fill="#082519"/><rect x="28" y="78" width="144" height="98" rx="10" fill="#D63A2E"/>
+  <rect x="28" y="78" width="72" height="98" rx="10" fill="#E85A4D"/><rect x="18" y="58" width="164" height="32" rx="8" fill="#EF6A5C"/>
+  <rect x="86" y="58" width="28" height="118" fill="#F3C451"/><rect x="86" y="58" width="14" height="118" fill="#FFD978"/>
+  <path d="M100 58 C70 20 40 34 58 54 C66 62 86 60 100 58Z" fill="#F3C451"/><path d="M100 58 C130 20 160 34 142 54 C134 62 114 60 100 58Z" fill="#E0A92E"/>
+  <circle cx="100" cy="57" r="9" fill="#FFD978"/></svg>`;
+
+function infoCards() {
+  const s = S.settings;
+  return `<div class="grid2">
+    <div class="card" style="padding:12px 14px"><div class="sm mut">Бюджет</div><div class="big gold" style="font-size:18px;font-weight:600;white-space:nowrap">${esc(s.budget || '—')}</div></div>
+    <div class="card" style="padding:12px 14px"><div class="sm mut">Обмен подарками</div><div class="big" style="font-size:18px;font-weight:600;white-space:nowrap">${esc(pretty(s.date) || 'скоро')}</div></div>
+  </div>${s.place ? `<div class="sm mut" style="text-align:center">Место: <b style="color:var(--ink)">${esc(s.place)}</b></div>` : ''}`;
+}
+
+function viewRegister() {
+  const me = S.me;
+  const name = me.name || [me.first, me.last].filter(Boolean).join(' ');
+  const few = S.people.slice(-4);
+  return `<div class="stack" style="text-align:center">
+    <div style="display:flex;justify-content:center;padding-top:8px">${giftSvg(190)}</div>
+    <h1 style="font-size:30px">${esc(S.settings.title)}</h1>
+    <p class="mut" style="margin:0">Дарим подарки всей командой. Кому дарить — решит жребий, а кто дарит тебе — секрет до самого обмена.</p>
+    ${infoCards()}
+    ${S.count ? `<div class="row" style="justify-content:center">
+      <div style="display:flex">${few.map((p, i) => { const c = colorOf(p.n); return `<span class="av" style="width:34px;height:34px;font-size:12px;background:${c[0]};color:${c[1]};border:2px solid var(--bg);margin-left:${i ? -10 : 0}px">${esc(initials(p.n))}</span>`; }).join('')}</div>
+      <div style="text-align:left;line-height:1.3"><b>${S.count} ${plural(S.count, 'коллега', 'коллеги', 'коллег')}</b> уже в игре</div></div>` : ''}
+    ${S.drawn ? `<div class="card">Жеребьёвка уже проведена, регистрация закрыта. Напишите организатору, если хотите участвовать.</div>` : `
+    <form id="reg" class="stack" style="text-align:left">
+      <label class="f" for="nm">Как тебя подписать для Санты (имя и фамилия)
+        <input class="t" id="nm" name="nm" maxlength="60" autocomplete="name" value="${esc(name)}" required></label>
+      <button class="btn red" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Секунду…' : 'Участвую!'}</button>
+    </form>`}
+  </div>`;
+}
+
+function treeSvg() {
+  const slots = [];
+  for (let r = 0; r < 6; r++) { const y = 100 + r * 40, half = 18 + r * 22, n = r + 1; for (let i = 0; i < n; i++) slots.push([195 + (n === 1 ? 0 : -half + (2 * half * i) / (n - 1)), y + (i % 2 ? 6 : 0)]); }
+  const ppl = S.people.slice().sort((a, b) => (b.me ? 1 : 0) - (a.me ? 1 : 0));
+  const extra = ppl.length > slots.length ? ppl.length - slots.length + 1 : 0;
+  const shown = extra ? ppl.slice(0, slots.length - 1) : ppl;
+  const balls = shown.map((p, i) => {
+    const [x, y] = slots[i]; const c = p.me ? ['#F3C451', '#0E3A2D'] : colorOf(p.n);
+    return `<g data-act="who" data-n="${esc(p.n)}" style="cursor:pointer"><title>${esc(p.n)}</title>
+      <circle cx="${x}" cy="${y}" r="16" fill="${c[0]}" ${p.me ? 'stroke="#FFF3C4" stroke-width="3"' : ''}/>
+      <text x="${x}" y="${y + 4}" fill="${c[1]}">${esc(initials(p.n))}</text></g>`;
+  }).join('');
+  const more = extra ? (() => { const [x, y] = slots[slots.length - 1]; return `<circle cx="${x}" cy="${y}" r="16" fill="#8FD3B5"/><text x="${x}" y="${y + 4}" fill="#0E3A2D">+${extra}</text>`; })() : '';
+  return `<svg viewBox="0 0 390 370" width="100%" style="display:block;max-height:46vh" role="img" aria-label="Ёлка, на которой висят шарики участников">
+    <g fill="#F6F1E7" opacity=".5"><circle cx="24" cy="40" r="2"/><circle cx="362" cy="70" r="2.5"/><circle cx="40" cy="250" r="1.5"/><circle cx="356" cy="290" r="2"/><circle cx="330" cy="170" r="1.5"/><circle cx="60" cy="140" r="2"/></g>
+    <path d="M195 18 L203 34 L221 36 L207 47 L211 65 L195 56 L179 65 L183 47 L169 36 L187 34 Z" fill="#F3C451"/>
+    <path d="M195 58 L262 140 L238 140 L292 220 L262 220 L322 312 L68 312 L128 220 L98 220 L152 140 L128 140 Z" fill="#1F6B4F"/>
+    <path d="M195 58 L262 140 L238 140 L292 220 L262 220 L322 312 L195 312 Z" fill="#185C43"/>
+    <rect x="178" y="312" width="34" height="34" rx="4" fill="#6B3F22"/><ellipse cx="195" cy="352" rx="120" ry="8" fill="#082519"/>
+    <g font-family="Manrope,sans-serif" font-weight="700" font-size="11" text-anchor="middle">${balls}${more}</g></svg>`;
+}
+
+function viewTree() {
+  const dd = daysTo(S.settings.drawDate), de = daysTo(S.settings.date);
+  let second;
+  if (!S.drawn) second = dd !== null && dd >= 0 ? [dd === 0 ? 'сегодня' : dd + ' ' + plural(dd, 'день', 'дня', 'дней'), 'До жеребьёвки'] : ['скоро', 'Жеребьёвка'];
+  else second = de !== null && de >= 0 ? [de === 0 ? 'сегодня!' : de + ' ' + plural(de, 'день', 'дня', 'дней'), 'До обмена'] : ['проведена', 'Жеребьёвка'];
+  return `<div class="stack">
+    <div><h1 style="font-size:26px">Ёлка команды</h1><p class="mut" style="margin:6px 0 0">Каждый шарик — участник. Твой светится золотым. Нажми на шарик, чтобы увидеть имя.</p></div>
+    ${treeSvg()}
+    <div class="grid2">
+      <div class="card stat" style="padding:12px 14px"><div class="sm mut">На ёлке</div><div class="big">${S.count}</div></div>
+      <div class="card stat" style="padding:12px 14px"><div class="sm mut">${second[1]}</div><div class="big gold" style="white-space:nowrap">${esc(second[0])}</div></div>
+    </div>
+    ${S.recent ? `<div class="card row" style="padding:12px 14px">${(() => { const c = colorOf(S.recent); return `<span class="av" style="width:36px;height:36px;font-size:12px;background:${c[0]};color:${c[1]}">${esc(initials(S.recent))}</span>`; })()}
+      <div style="line-height:1.3">Последним на ёлку попал(а)<br><b>${esc(S.recent)}</b></div></div>` : ''}
+    <button class="btn ghost" data-act="invite">Позвать коллег</button>
+  </div>`;
+}
+
+function viewGift() {
+  if (!S.drawn) {
+    const dd = daysTo(S.settings.drawDate);
+    return `<div class="stack" style="text-align:center;padding-top:20px">
+      <div style="display:flex;justify-content:center;opacity:.85">${giftSvg(170)}</div>
+      <h1 style="font-size:24px">Подарок ещё запакован</h1>
+      <p class="mut" style="margin:0">Как только организатор проведёт жеребьёвку, здесь появится имя твоего подопечного, а бот пришлёт сообщение.</p>
+      <div class="card"><div class="sm mut">${dd !== null && dd >= 0 ? 'До жеребьёвки' : 'Жеребьёвка'}</div><div class="big gold" style="font-size:34px">${dd !== null && dd >= 0 ? (dd === 0 ? 'сегодня' : dd + ' ' + plural(dd, 'день', 'дня', 'дней')) : 'скоро'}</div>${S.settings.drawDate ? `<div class="sm mut">${esc(pretty(S.settings.drawDate))}</div>` : ''}</div>
+    </div>`;
+  }
+  if (!S.recipient) return `<div class="card" style="margin-top:20px">Ты не попал(а) в эту жеребьёвку. Напиши организатору — он сможет провести её заново.</div>`;
+  const key = 'rev_' + S.recipient.key;
+  if (!store.get(key) && taps < 3) {
+    const left = 3 - taps;
+    return `<div class="stack" style="text-align:center;align-items:center;padding-top:10px">
+      <span class="chip" style="background:var(--red);color:#fff">Жеребьёвка проведена</span>
+      <h1 style="font-size:28px">Кому ты даришь?</h1>
+      <p class="mut" style="margin:0">Постучи по подарку три раза — и он откроется. Смотри, чтобы никто не подглядывал.</p>
+      <button data-act="tap" aria-label="Постучать по подарку" style="background:none;padding:0;margin-top:10px">${giftSvg(240, taps ? 'shk' : '')}</button>
+      <div class="row" style="gap:10px">${[1, 2, 3].map(i => `<span style="width:14px;height:14px;border-radius:50%;background:${taps >= i ? 'var(--gold)' : '#2B6B55'}"></span>`).join('')}</div>
+      <div class="mut">${taps === 0 ? 'Нажми на подарок' : left === 1 ? 'Ещё разок!' : 'Ещё ' + left + ' раза'}</div>
+    </div>`;
+  }
+  const fresh = !store.get(key);
+  if (fresh) store.set(key, '1');
+  const c = colorOf(S.recipient.name);
+  const de = daysTo(S.settings.date);
+  const done = 1 + (S.me.bought ? 1 : 0) + (S.me.wrapped ? 1 : 0);
+  const step = (k, on, label) => `<button data-act="step" data-k="${k}" aria-pressed="${on}" class="card row" style="min-height:54px;padding:0 14px;text-align:left;width:100%">
+      <span style="width:26px;height:26px;flex:none;border-radius:50%;border:2px solid ${on ? '#8FD3B5' : '#4F8A73'};background:${on ? '#8FD3B5' : 'transparent'};display:flex;align-items:center;justify-content:center">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${on ? '#0E3A2D' : 'transparent'}" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>
+      <span>${label}</span></button>`;
+  return `<div class="stack" style="position:relative">
+    ${fresh ? `<div aria-hidden="true" style="position:absolute;inset:0 0 auto;height:260px;overflow:hidden;pointer-events:none">${[8, 22, 38, 52, 66, 80, 92].map((x, i) => `<span class="cf" style="left:${x}%;background:${['#F3C451', '#D63A2E', '#8FD3B5', '#F6F1E7'][i % 4]};animation-delay:${i * .3}s"></span>`).join('')}</div>` : ''}
+    <div class="${fresh ? 'pop' : ''}" style="background:var(--ink);color:#0E3A2D;border-radius:24px;padding:22px 18px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">
+      <div class="sm" style="color:#3D5A4D">Ты — Тайный Санта для</div>
+      <span class="av" style="width:76px;height:76px;font-size:26px;font-family:Unbounded,sans-serif;background:${c[0] === '#F6F1E7' ? '#D63A2E' : c[0]};color:${c[0] === '#F6F1E7' ? '#fff' : c[1]}">${esc(initials(S.recipient.name))}</span>
+      <h1 style="font-size:24px">${esc(S.recipient.name)}</h1>
+      <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center">
+        <span class="chip" style="background:#0E3A2D;color:var(--gold)">до ${esc(S.settings.budget || '—')}</span>
+        ${S.settings.date ? `<span class="chip" style="background:#0E3A2D;color:var(--ink)">${esc(pretty(S.settings.date))}</span>` : ''}
+      </div>
+      <div class="sm" style="color:#3D5A4D">Это секрет — никому не говори!</div>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <div class="row" style="justify-content:space-between"><span class="sm mut">До обмена подарками</span><span class="sm mut">${esc(S.settings.place || '')}</span></div>
+      <div class="big gold" style="font-size:40px">${de === null ? 'дату объявят' : de < 0 ? 'уже прошёл' : de === 0 ? 'сегодня!' : de + ' ' + plural(de, 'день', 'дня', 'дней')}</div>
+      <div style="height:8px;border-radius:99px;background:var(--bar);overflow:hidden"><div style="width:${Math.round(done / 3 * 100)}%;height:100%;background:var(--gold);border-radius:99px;transition:width .3s"></div></div>
+      <div class="sm mut">Готовность подарка: ${done} из 3</div>
+    </div>
+    <div style="font-weight:700;padding:0 4px">Мой план</div>
+    <div class="card row" style="min-height:54px;padding:0 14px"><span style="width:26px;height:26px;flex:none;border-radius:50%;background:#8FD3B5;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0E3A2D" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span>Узнал(а), кому дарю</span></div>
+    ${step('bought', S.me.bought, 'Купил(а) подарок')}
+    ${step('wrapped', S.me.wrapped, 'Упаковал(а) и подписал(а) имя')}
+    <div class="sm mut" style="padding:0 4px">Бот напомнит за 7, 3 и 1 день до обмена.</div>
+  </div>`;
+}
+
+function viewRules() {
+  return `<div class="stack">
+    <h1 style="font-size:26px">${esc(S.settings.title)}</h1>
+    ${infoCards()}
+    <div class="card"><h2 style="font-size:17px;margin-bottom:8px">Правила</h2>
+      <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
+        <li>Регистрируешься — твой шарик появляется на ёлке.</li>
+        <li>Организатор проводит жеребьёвку: каждому достаётся один подопечный, себе подарить нельзя.</li>
+        <li>Никому не говоришь, кто твой подопечный.</li>
+        <li>Укладываешься в бюджет, упаковываешь и подписываешь подарок именем получателя.</li>
+        <li>В день обмена приносишь подарок — и ждёшь свой!</li>
+      </ol></div>
+    ${S.drawn ? '' : `<form id="ren" class="card stack">
+      <label class="f" for="rn">Как тебя подписать<input class="t" id="rn" maxlength="60" value="${esc(S.me.name)}" required></label>
+      <button class="btn gold" type="submit" ${busy ? 'disabled' : ''}>Сохранить имя</button>
+      <button class="link" type="button" data-act="leave">Выйти из игры</button></form>`}
+  </div>`;
+}
+
+function viewOrg() {
+  const A = S.admin, s = S.settings;
+  const field = (id, label, val, ph) => `<label class="f" for="${id}">${label}<input class="t" id="${id}" value="${esc(val)}" placeholder="${ph}" maxlength="120"></label>`;
+  return `<div class="stack">
+    <h1 style="font-size:24px">Панель организатора</h1>
+    <div class="grid3">
+      <div class="card stat" style="padding:12px"><div class="big">${S.count}</div><div class="sm mut">${plural(S.count, 'участник', 'участника', 'участников')}</div></div>
+      <div class="card stat" style="padding:12px"><div class="big gold">${A.bought}</div><div class="sm mut">купили подарок</div></div>
+      <div class="card stat" style="padding:12px"><div class="big" style="color:var(--mint)">${A.wrapped}</div><div class="sm mut">упаковали</div></div>
+    </div>
+    <div class="card stack">
+      ${S.drawn
+        ? `<div class="row"><span class="chip" style="background:var(--mint);color:#0E3A2D">Жеребьёвка проведена</span></div>
+           <div class="grid2"><button class="btn gold" data-act="remind" ${busy ? 'disabled' : ''}>Напомнить всем</button><button class="btn ghost" data-act="reset" ${busy ? 'disabled' : ''}>Сбросить</button></div>`
+        : `<button class="btn red" data-act="draw" ${busy || S.count < 3 ? 'disabled' : ''}>Провести жеребьёвку</button>
+           <div class="sm mut">${S.count < 3 ? 'Нужно минимум 3 участника.' : 'После жеребьёвки регистрация закроется, всем придёт сообщение. Кто кому дарит, не увидит даже организатор.'}</div>`}
+    </div>
+    <form id="set" class="card stack">
+      ${field('s_title', 'Название', s.title, 'Тайный Санта')}
+      ${field('s_budget', 'Бюджет', s.budget, '10 000 ₸')}
+      <div class="grid2">${field('s_drawDate', 'Жеребьёвка', s.drawDate, 'дд.мм.гггг')}${field('s_date', 'Обмен', s.date, 'дд.мм.гггг')}</div>
+      ${field('s_place', 'Место', s.place, 'Офис, 3 этаж')}
+      <button class="btn gold" type="submit" ${busy ? 'disabled' : ''}>Сохранить настройки</button>
+    </form>
+    <div class="row" style="justify-content:space-between;padding:0 4px"><b>Участники</b><span class="sm mut">кто кому дарит — скрыто</span></div>
+    <div class="stack" style="gap:6px">${A.people.length ? A.people.map(p => {
+      const c = colorOf(p.n);
+      const chip = p.wrapped ? ['подарок готов', '#8FD3B5', '#0E3A2D'] : p.bought ? ['купил(а)', '#F3C451', '#0E3A2D'] : ['ищет подарок', '#2B6B55', '#F6F1E7'];
+      return `<div class="card row" style="padding:8px 10px 8px 12px">
+        <span class="av" style="width:32px;height:32px;font-size:12px;background:${c[0]};color:${c[1]}">${esc(initials(p.n))}</span>
+        <span style="flex:1;line-height:1.25">${esc(p.n)}${p.user ? `<br><span class="sm mut">${esc(p.user)}</span>` : ''}</span>
+        ${S.drawn ? `<span class="chip" style="font-size:12px;padding:4px 8px;background:${chip[1]};color:${chip[2]}">${chip[0]}</span>`
+          : `<button class="link" data-act="remove" data-id="${esc(p.id)}" data-n="${esc(p.n)}" aria-label="Убрать ${esc(p.n)}" style="color:var(--coral)">Убрать</button>`}
+      </div>`; }).join('') : '<div class="card mut">Пока никого. Отправьте коллегам ссылку на бота.</div>'}</div>
+  </div>`;
+}
+
+const ICONS = {
+  tree: '<path d="M12 3l6 8h-3l4 6H5l4-6H6z"/><path d="M12 17v4"/>',
+  gift: '<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M2 9h20M12 9v12M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/>',
+  rules: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+  org: '<path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2"/>'
+};
+function render() {
+  const app = document.getElementById('app'), nav = document.getElementById('tabs');
+  if (!S) return;
+  if (!S.me.joined && tab !== 'org') { app.innerHTML = viewRegister(); nav.hidden = !S.me.admin; }
+  else {
+    const views = { tree: viewTree, gift: viewGift, rules: viewRules, org: viewOrg };
+    app.innerHTML = (views[tab] || viewTree)();
+    nav.hidden = false;
+  }
+  const items = S.me.joined ? [['tree', 'Ёлка'], ['gift', S.drawn ? 'Мой подопечный' : 'Подарок'], ['rules', 'Правила']] : [['tree', 'Регистрация']];
+  if (S.me.admin) items.push(['org', 'Орг']);
+  nav.innerHTML = items.map(([k, l]) => `<button data-tab="${k}" ${tab === k || (!S.me.joined && k === 'tree' && tab !== 'org') ? 'aria-current="page"' : ''}>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>${l}</button>`).join('');
+}
+
+/* ---------- события ---------- */
+function confirmBox(text, cb) {
+  if (tg && tg.showConfirm && !DEMO) { try { tg.showConfirm(text, ok => ok && cb()); return; } catch (e) {} }
+  if (window.confirm ? window.confirm(text) : true) cb();
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-tab],[data-act]');
+  if (!t) return;
+  if (t.dataset.tab) { tab = t.dataset.tab; haptic('light'); render(); window.scrollTo(0, 0); return; }
+  const a = t.dataset.act;
+  if (a === 'tap') { taps++; haptic(taps >= 3 ? 'ok' : 'medium'); render(); return; }
+  if (a === 'who') { toast(t.dataset.n); return; }
+  if (a === 'step') {
+    const k = t.dataset.k; S.me[k] = !S.me[k];
+    if (k === 'bought' && !S.me.bought) S.me.wrapped = false;
+    if (k === 'wrapped' && S.me.wrapped) S.me.bought = true;
+    haptic('light'); render();
+    call('gift', { bought: S.me.bought, wrapped: S.me.wrapped }).then(r => { if (!r.ok) toast(r.error); }).catch(() => toast('Не сохранилось — нет связи'));
+    return;
+  }
+  if (a === 'invite') {
+    const bot = 'Тайный Санта: открой бота в Telegram и нажми «Участвую!»';
+    try { if (navigator.clipboard) navigator.clipboard.writeText(bot); } catch (err) {}
+    toast('Перешлите коллегам ссылку на бота — так они попадут на ёлку'); return;
+  }
+  if (a === 'leave') return confirmBox('Выйти из Тайного Санты?', () => act('leave', {}, 'Вы вышли из игры').then(() => { tab = 'tree'; render(); }));
+  if (a === 'draw') return confirmBox(`Провести жеребьёвку для ${S.count} участников? Регистрация закроется.`, () => act('draw').then(r => r && r.ok && haptic('ok')));
+  if (a === 'reset') return confirmBox('Отменить жеребьёвку? Всем придёт сообщение, подопечные будут назначены заново.', () => act('reset', {}, 'Жеребьёвка сброшена'));
+  if (a === 'remind') return confirmBox('Разослать напоминание всем участникам?', () => act('remind'));
+  if (a === 'remove') return confirmBox(`Убрать ${t.dataset.n} из участников?`, () => act('remove', { id: t.dataset.id }, 'Участник убран'));
+});
+document.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === 'reg') { const n = f.querySelector('#nm').value.trim(); if (n.length < 2) return toast('Напишите имя и фамилию'); act('join', { name: n }).then(r => { if (r && r.ok) { haptic('ok'); tab = 'tree'; toast('Ты на ёлке!'); render(); } }); }
+  if (f.id === 'ren') act('rename', { name: f.querySelector('#rn').value.trim() }, 'Имя сохранено');
+  if (f.id === 'set') act('settings', { title: f.s_title.value, budget: f.s_budget.value, drawDate: f.s_drawDate.value.trim(), date: f.s_date.value.trim(), place: f.s_place.value }, 'Настройки сохранены');
+});
+
+/* ---------- старт ---------- */
+async function load() {
+  try {
+    const r = await call('state');
+    if (!r.ok) throw new Error(r.error);
+    S = r;
+    tab = tab || (S.drawn && S.me.joined ? 'gift' : 'tree');
+    render();
+  } catch (e) {
+    document.getElementById('app').innerHTML = `<div class="stack" style="text-align:center;padding-top:22vh"><h1 style="font-size:22px">Не получилось загрузить</h1><p class="mut">${esc(e.message || 'Нет связи с сервером')}</p><button class="btn gold" data-act="retry">Попробовать снова</button></div>`;
+  }
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-act="retry"]')) load(); });
+
+/* ---------- демо ---------- */
+let D = null;
+function demoApi(action, b) {
+  if (!D) D = {
+    settings: { title: 'Тайный Санта QI Tech', budget: '10 000 ₸', drawDate: '15.12.2026', date: '25.12.2026', place: 'Офис, 3 этаж' },
+    drawn: false, people: ['Айгерим Сапарова', 'Елена Ким', 'Нурлан Тасболатов', 'Марат Бекенов', 'Арман Жумабеков', 'Данияр Оспанов', 'Сауле Касымова', 'Руслан Ахметов', 'Гульмира Мусина', 'Жанна Нурланова', 'Тимур Искаков'].map((n, i) => ({ id: 'd' + i, n, bought: i % 3 === 0, wrapped: i % 6 === 0 })),
+    me: { joined: false, name: '', first: 'Даурен', last: '', bought: false, wrapped: false, admin: true }
+  };
+  const t = new Date(); const today = String(t.getDate()).padStart(2, '0') + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + t.getFullYear();
+  if (action === 'join' || action === 'rename') { D.me.name = b.name; if (!D.me.joined) { D.me.joined = true; D.people.push({ id: 'me', n: b.name, bought: false, wrapped: false }); } else D.people.find(p => p.id === 'me').n = b.name; }
+  if (action === 'leave') { D.me.joined = false; D.people = D.people.filter(p => p.id !== 'me'); }
+  if (action === 'gift') { D.me.bought = b.bought; D.me.wrapped = b.wrapped; return Promise.resolve({ ok: true }); }
+  if (action === 'settings') Object.keys(D.settings).forEach(k => { if (b[k] !== undefined) D.settings[k] = b[k]; });
+  if (action === 'draw') { if (D.people.length < 3) return Promise.resolve({ ok: false, error: 'Нужно минимум 3 участника' }); D.drawn = true; }
+  if (action === 'reset') D.drawn = false;
+  if (action === 'remove') D.people = D.people.filter(p => p.id !== b.id);
+  const meP = D.people.find(p => p.id === 'me');
+  const out = {
+    ok: true, settings: Object.assign({}, D.settings), drawn: D.drawn, count: D.people.length, today,
+    people: D.people.map(p => ({ n: p.n, me: p.id === 'me' })), recent: D.people.length ? D.people[D.people.length - 1].n : '',
+    me: Object.assign({}, D.me), recipient: D.drawn && D.me.joined ? { name: 'Арман Жумабеков', key: 'demo' + D.people.length } : null,
+    admin: { people: D.people.map(p => p.id === 'me' ? Object.assign({}, p, { bought: D.me.bought, wrapped: D.me.wrapped }) : p), bought: D.people.filter(p => p.bought).length, wrapped: D.people.filter(p => p.wrapped).length }
+  };
+  if (action === 'draw') out.notice = `Жеребьёвка проведена. Сообщения доставлены: ${D.people.length} из ${D.people.length}.`;
+  if (action === 'remind') out.notice = 'Напоминание отправлено всем участникам.';
+  return new Promise(r => setTimeout(() => r(out), 350));
+}
+
+if (DEMO) document.getElementById('demo').hidden = false;
+load();
+}
+</script>
+</body>
+</html>
